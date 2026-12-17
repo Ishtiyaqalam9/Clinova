@@ -1,0 +1,7 @@
+{
+  "name": "clinova",
+  "private": true,
+  "scripts": {
+    "build": "bash build_files.sh"
+  }
+}

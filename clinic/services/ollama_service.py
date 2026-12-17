@@ -22,6 +22,7 @@ def check_availability() -> bool:
         r = requests.get(f"{base_url()}/api/tags", timeout=3)
         return r.status_code == 200
     except Exception:
+        # Includes connection refused/unreachable (common on Vercel where localhost Ollama is not available).
         return False
 
 

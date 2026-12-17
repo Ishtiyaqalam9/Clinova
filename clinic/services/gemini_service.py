@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from django.conf import settings
 from django.utils import timezone
 from .ai_router import AIResult
@@ -14,7 +15,12 @@ def is_configured() -> bool:
 def _client():
     # import lazily so app works without package issues in some envs
     from google import genai
-    return genai.Client(api_key=settings.GEMINI_API_KEY)
+    kwargs = {'api_key': settings.GEMINI_API_KEY}
+    project = getattr(settings, 'GOOGLE_CLOUD_PROJECT', '')
+    if project:
+        # Optional env for deployments that use Google Cloud project context.
+        os.environ.setdefault('GOOGLE_CLOUD_PROJECT', project)
+    return genai.Client(**kwargs)
 
 
 def _model_name():

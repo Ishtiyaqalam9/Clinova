@@ -69,7 +69,11 @@ def patient_create(request):
     if request.method == 'POST':
         form = PatientForm(request.POST, request.FILES)
         if form.is_valid():
-            patient = form.save()
+            try:
+                patient = form.save()
+            except OSError:
+                messages.error(request, 'Storage is unavailable in this deployment environment (read-only filesystem). Patient could not be saved.')
+                return render(request, 'clinic/patient_form.html', {'form': form, 'title': 'Register New Patient'})
             messages.success(request, f'Patient registered successfully. Patient ID: {patient.patient_id}')
             return render(request, 'clinic/patient_success.html', {'patient': patient})
     else:
@@ -105,7 +109,11 @@ def report_upload(request, patient_id):
             report = form.save(commit=False)
             report.patient = patient
             report.uploaded_by = request.user
-            report.save()
+            try:
+                report.save()
+            except OSError:
+                messages.error(request, 'File storage is unavailable in this deployment environment (read-only filesystem). Upload could not be saved.')
+                return render(request, 'clinic/report_upload.html', {'form': form, 'patient': patient})
             messages.success(request, 'Report uploaded successfully. You can now run AI analysis if desired.')
             return redirect('patient_detail', patient_id=patient.patient_id)
     else:
