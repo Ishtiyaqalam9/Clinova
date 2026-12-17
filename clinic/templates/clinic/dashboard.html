@@ -1,0 +1,136 @@
+{% extends 'clinic/base.html' %}
+{% block title %}Dashboard - Clinova{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Care Dashboard</h1>
+    <p class="text-muted mb-0">Patient records, appointments, and AI-assisted workflows.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'patient_create' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Register Patient</a>
+    <a href="{% url 'assistant_home' %}" class="btn btn-outline-primary"><i class="bi bi-robot me-1"></i>AI Assistant</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card stat-card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted small">Total Patients</div>
+            <div class="display-6 fw-semibold">{{ total_patients }}</div>
+          </div>
+          <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-people"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted small">Today's Appointments</div>
+            <div class="display-6 fw-semibold">{{ todays_appointments }}</div>
+          </div>
+          <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-calendar-day"></i></div>
+        </div>
+        <div class="small text-muted mt-1">{{ today }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted small">Reports Without AI Summary</div>
+            <div class="display-6 fw-semibold">{{ pending_reports }}</div>
+          </div>
+          <div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-file-earmark-medical"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h2 class="h5 mb-0"><i class="bi bi-search me-2 text-primary"></i>Find Patient</h2>
+      </div>
+      <div class="card-body">
+        <form method="get" class="row g-2 mb-3">
+          <div class="col-sm-9">
+            <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search by Patient ID, name, or phone (e.g. PT-1001)">
+          </div>
+          <div class="col-sm-3 d-grid">
+            <button class="btn btn-primary" type="submit">Search</button>
+          </div>
+        </form>
+        {% if q %}
+          {% if patients %}
+            <div class="list-group list-group-flush">
+              {% for p in patients %}
+                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{% url 'patient_detail' p.patient_id %}">
+                  <div>
+                    <div class="fw-semibold">{{ p.name }} <span class="text-muted fw-normal">({{ p.patient_id }})</span></div>
+                    <div class="small text-muted">{{ p.phone }} &middot; {{ p.district }} &middot; {{ p.chronic_conditions|default:'No chronic condition noted'|truncatechars:60 }}</div>
+                  </div>
+                  <i class="bi bi-chevron-right text-muted"></i>
+                </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-muted py-4 text-center">
+              <i class="bi bi-person-x fs-3 d-block mb-2"></i>
+              No patients found for "<strong>{{ q }}</strong>".
+            </div>
+          {% endif %}
+        {% else %}
+          <div class="text-muted py-4 text-center">
+            <i class="bi bi-search fs-3 d-block mb-2"></i>
+            Search for a patient to open their electronic health record.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 pb-0 d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0"><i class="bi bi-calendar2-week me-2 text-primary"></i>Today's Appointments</h2>
+        <a href="{% url 'appointment_list' %}" class="btn btn-sm btn-outline-secondary">View all</a>
+      </div>
+      <div class="card-body">
+        {% if today_appointments %}
+          <div class="table-responsive">
+            <table class="table table-sm align-middle">
+              <thead><tr><th>Serial</th><th>Patient</th><th>Issue</th><th>Status</th></tr></thead>
+              <tbody>
+                {% for a in today_appointments %}
+                <tr>
+                  <td><span class="badge text-bg-primary">#{{ a.serial_number }}</span></td>
+                  <td><a href="{% url 'patient_detail' a.patient.patient_id %}" class="text-decoration-none">{{ a.patient.name }}</a><div class="small text-muted">{{ a.patient.patient_id }}</div></td>
+                  <td class="small">{{ a.issue_note|default:'-'|truncatechars:40 }}</td>
+                  <td><span class="badge status-badge status-{{ a.status }}">{{ a.get_status_display }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-muted py-4 text-center">
+            <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
+            No appointments scheduled for today.
+            <div class="mt-2"><a href="{% url 'appointment_book' %}" class="btn btn-sm btn-outline-primary">Book appointment</a></div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

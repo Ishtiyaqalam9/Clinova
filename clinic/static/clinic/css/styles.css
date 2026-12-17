@@ -1,0 +1,113 @@
+:root {
+  --clinova-teal: #0f766e;
+  --clinova-teal-dark: #0b5f59;
+  --clinova-blue: #1d4ed8;
+  --clinova-bg: #f5f8fb;
+}
+body {
+  background: var(--clinova-bg);
+  color: #1f2937;
+}
+.clinova-navbar {
+  background: linear-gradient(90deg, #0b7285 0%, #0f766e 60%, #115e59 100%);
+}
+.sidebar {
+  min-height: calc(100vh - 56px);
+  background: #ffffff;
+}
+.sidebar-link {
+  color: #334155;
+  border-radius: .5rem;
+  padding: .55rem .75rem;
+}
+.sidebar-link:hover {
+  background: #ecfeff;
+  color: #0f766e;
+}
+.stat-card .stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+.card {
+  border-radius: .9rem;
+}
+.patient-photo {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}
+.patient-photo-placeholder {
+  width: 72px;
+  height: 72px;
+  background: #e6fffa;
+}
+.ai-output {
+  white-space: pre-wrap;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: .5rem;
+  padding: .75rem;
+  font-size: .92rem;
+}
+.ai-summary-snippet {
+  white-space: pre-wrap;
+}
+.status-badge.status-pending { background: #fff3cd; color: #856404; }
+.status-badge.status-confirmed { background: #cff4fc; color: #055160; }
+.status-badge.status-completed { background: #d1e7dd; color: #0f5132; }
+.status-badge.status-cancelled { background: #f8d7da; color: #842029; }
+.section-label {
+  font-size: .8rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #64748b;
+  font-weight: 600;
+  margin-bottom: .25rem;
+}
+
+/* Chat */
+.chat-window {
+  max-height: 420px;
+  overflow-y: auto;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: .75rem;
+  padding: 1rem;
+}
+.chat-bubble {
+  max-width: 92%;
+  padding: .75rem .9rem;
+  border-radius: .75rem;
+  margin-bottom: .75rem;
+}
+.chat-user {
+  margin-left: auto;
+  background: #dbeafe;
+}
+.chat-assistant {
+  margin-right: auto;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+}
+.chat-role {
+  font-size: .7rem;
+  text-transform: uppercase;
+  color: #64748b;
+  font-weight: 700;
+  margin-bottom: .25rem;
+}
+.chat-content { white-space: pre-wrap; }
+
+/* Print */
+@media print {
+  .no-print, .navbar, .sidebar, footer, .btn, form, .alert { display: none !important; }
+  main { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+  .card { box-shadow: none !important; border: 1px solid #ddd !important; }
+  body { background: #fff; }
+  .prescription-print { border: none !important; }
+}

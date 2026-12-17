@@ -1,0 +1,25 @@
+{% extends 'clinic/base.html' %}
+{% block title %}Patient Registered - Clinova{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7 col-lg-6">
+    <div class="card border-0 shadow-sm text-center">
+      <div class="card-body p-5">
+        <div class="display-5 text-success mb-2"><i class="bi bi-check-circle-fill"></i></div>
+        <h1 class="h3">Patient Registered</h1>
+        <p class="text-muted">The patient record was created successfully.</p>
+        <div class="bg-light rounded p-3 my-3">
+          <div class="small text-muted">Patient ID</div>
+          <div class="display-6 fw-bold text-primary">{{ patient.patient_id }}</div>
+          <div class="mt-1">{{ patient.name }}</div>
+        </div>
+        <p class="small text-muted">Share the Patient ID with the patient for appointments and assistant verification. Assistant verification also needs the last 4 digits of the registered phone number.</p>
+        <div class="d-flex justify-content-center gap-2 mt-3">
+          <a class="btn btn-primary" href="{% url 'patient_detail' patient.patient_id %}">Open EHR</a>
+          <a class="btn btn-outline-primary" href="{% url 'patient_create' %}">Register Another</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

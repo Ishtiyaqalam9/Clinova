@@ -1,0 +1,102 @@
+{% extends 'clinic/base.html' %}
+{% block title %}Prescription #{{ prescription.pk }} - Clinova{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+  <div>
+    <h1 class="h3 mb-1">Prescription #{{ prescription.pk }}</h1>
+    <p class="text-muted mb-0">{{ prescription.patient.name }} ({{ prescription.patient.patient_id }})</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+    <a class="btn btn-outline-secondary" href="{% url 'patient_detail' prescription.patient.patient_id %}">Back to EHR</a>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm prescription-print">
+  <div class="card-body p-4 p-lg-5">
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+      <div>
+        <div class="h4 mb-1 text-primary"><i class="bi bi-heart-pulse-fill me-1"></i>Clinova</div>
+        <div class="small text-muted">Chronic Care & Digital Prescription (Demo)</div>
+      </div>
+      <div class="text-end small">
+        <div><strong>Date:</strong> {{ prescription.created_at|date:"Y-m-d H:i" }}</div>
+        <div><strong>Prescription ID:</strong> #{{ prescription.pk }}</div>
+        {% if prescription.source_prescription %}<div><strong>Cloned from:</strong> #{{ prescription.source_prescription.pk }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="small text-muted">Patient</div>
+        <div class="fw-semibold">{{ prescription.patient.name }} ({{ prescription.patient.patient_id }})</div>
+        <div class="small">{{ prescription.patient.get_gender_display }}{% if prescription.patient.age %}, {{ prescription.patient.age }} yrs{% endif %} &middot; {{ prescription.patient.phone }}</div>
+        <div class="small">Blood group: {{ prescription.patient.blood_group|default:'-' }}</div>
+      </div>
+      <div class="col-md-6">
+        <div class="small text-muted">Doctor</div>
+        <div class="fw-semibold">{{ prescription.doctor.get_full_name|default:prescription.doctor.username }}</div>
+        <div class="small text-muted">Clinova Demo Clinic</div>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <div class="small text-muted">Chronic conditions / Allergies</div>
+      <div class="small"><strong>Conditions:</strong> {{ prescription.patient.chronic_conditions|default:'-' }}</div>
+      <div class="small"><strong>Allergies:</strong> {{ prescription.patient.allergies|default:'None reported' }}</div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="section-label">Symptoms</div>
+        <div>{{ prescription.symptoms|linebreaksbr }}</div>
+      </div>
+      <div class="col-md-6">
+        <div class="section-label">Diagnosis / Assessment</div>
+        <div>{{ prescription.diagnosis_or_assessment|linebreaksbr }}</div>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <div class="section-label">Rx (Medicines)</div>
+      <div class="table-responsive">
+        <table class="table table-bordered align-middle">
+          <thead class="table-light">
+            <tr><th>#</th><th>Medicine</th><th>Dosage</th><th>Timing</th><th>Duration</th><th>Instructions</th></tr>
+          </thead>
+          <tbody>
+            {% for item in prescription.items.all %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td class="fw-semibold">{{ item.medicine_name }}</td>
+              <td>{{ item.dosage }}</td>
+              <td>{{ item.timing }}</td>
+              <td>{{ item.duration }}</td>
+              <td>{{ item.instructions|default:'-' }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-muted">No medicines recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-8">
+        <div class="section-label">Advice</div>
+        <div>{{ prescription.advice|linebreaksbr }}</div>
+      </div>
+      <div class="col-md-4">
+        <div class="section-label">Follow-up</div>
+        <div>{{ prescription.follow_up_date|default:'As advised' }}</div>
+      </div>
+    </div>
+
+    <div class="mt-4 pt-3 border-top small text-muted d-flex justify-content-between">
+      <div>Generated from Clinova demo system. Verify before clinical use.</div>
+      <div>Doctor signature: ____________________</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

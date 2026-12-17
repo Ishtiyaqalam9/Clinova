@@ -1,0 +1,49 @@
+{% extends 'clinic/base.html' %}
+{% block title %}Upload Report - {{ patient.patient_id }} - Clinova{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="h3 mb-1">Upload Medical Report</h1>
+        <p class="text-muted mb-0">Patient: <strong>{{ patient.name }}</strong> ({{ patient.patient_id }})</p>
+      </div>
+      <a href="{% url 'patient_detail' patient.patient_id %}" class="btn btn-outline-secondary">Back</a>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <div class="alert alert-info small">
+          <i class="bi bi-shield-lock me-1"></i>
+          Privacy note: Uploads are stored locally for this demo. AI analysis only runs when you click <strong>Analyze with AI</strong> on the patient record.
+          Cloud mode sends the selected report to Gemini; Privacy mode uses local Ollama (text-only fallback for image/PDF).
+        </div>
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="mb-3">
+            <label class="form-label">Title *</label>
+            {{ form.title }}{% for e in form.title.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Report type *</label>
+            {{ form.report_type }}{% for e in form.report_type.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Report file (PDF/PNG/JPG/JPEG, max 5MB) *</label>
+            {{ form.report_file }}{% for e in form.report_file.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Notes (optional)</label>
+            {{ form.notes }}{% for e in form.notes.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+            <div class="form-text">Notes can help local Privacy Mode produce a useful summary when file vision is unavailable.</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-upload me-1"></i>Upload Report</button>
+            <a class="btn btn-outline-secondary" href="{% url 'patient_detail' patient.patient_id %}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

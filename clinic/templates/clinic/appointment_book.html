@@ -1,0 +1,42 @@
+{% extends 'clinic/base.html' %}
+{% block title %}Book Appointment - Clinova{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="h3 mb-1">Book Appointment</h1>
+        <p class="text-muted mb-0">The next serial number is assigned automatically for the selected date.</p>
+      </div>
+      <a href="{% url 'appointment_list' %}" class="btn btn-outline-secondary">Back</a>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="mb-3">
+            <label class="form-label">Patient *</label>
+            {{ form.patient }}{% for e in form.patient.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Appointment date *</label>
+            {{ form.appointment_date }}{% for e in form.appointment_date.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Issue / reason</label>
+            {{ form.issue_note }}{% for e in form.issue_note.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="alert alert-light border small">
+            <i class="bi bi-info-circle me-1"></i>Serial assignment is handled safely on the server (transaction + uniqueness constraint).
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-calendar-check me-1"></i>Confirm Booking</button>
+            <a class="btn btn-outline-secondary" href="{% url 'appointment_list' %}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

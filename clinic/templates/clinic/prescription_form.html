@@ -1,0 +1,183 @@
+{% extends 'clinic/base.html' %}
+{% block title %}{{ title }} - Clinova{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ title }}</h1>
+    <p class="text-muted mb-0">Patient: <strong>{{ patient.name }}</strong> ({{ patient.patient_id }})</p>
+    {% if source %}<div class="small text-info mt-1"><i class="bi bi-copy me-1"></i>Cloning from Prescription #{{ source.pk }}. Saving will create a new prescription.</div>{% endif %}
+  </div>
+  <a href="{% url 'patient_detail' patient.patient_id %}" class="btn btn-outline-secondary">Back</a>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white"><h2 class="h6 mb-0">Clinical Notes</h2></div>
+        <div class="card-body">
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="mb-3">
+            <label class="form-label">Symptoms *</label>
+            {{ form.symptoms }}{% for e in form.symptoms.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Diagnosis / Assessment *</label>
+            {{ form.diagnosis_or_assessment }}{% for e in form.diagnosis_or_assessment.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Advice *</label>
+            {{ form.advice }}{% for e in form.advice.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Follow-up date</label>
+            {{ form.follow_up_date }}{% for e in form.follow_up_date.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <h2 class="h6 mb-0">Medicines</h2>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="add-medicine-row"><i class="bi bi-plus-lg me-1"></i>Add medicine</button>
+        </div>
+        <div class="card-body">
+          {{ formset.management_form }}
+          {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+          <div id="medicine-formset">
+            {% for f in formset.forms %}
+              <div class="medicine-row border rounded p-3 mb-3 bg-light-subtle">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <div class="fw-semibold small">Medicine {{ forloop.counter }}</div>
+                  <button type="button" class="btn btn-sm btn-outline-danger remove-medicine-row"><i class="bi bi-trash"></i></button>
+                </div>
+                {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+                {% if f.non_field_errors %}<div class="alert alert-danger py-1">{{ f.non_field_errors }}</div>{% endif %}
+                <div class="row g-2">
+                  <div class="col-md-6">
+                    <label class="form-label small">Medicine name *</label>
+                    {{ f.medicine_name }}{% for e in f.medicine_name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small">Dosage *</label>
+                    {{ f.dosage }}{% for e in f.dosage.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small">Timing *</label>
+                    {{ f.timing }}{% for e in f.timing.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small">Duration *</label>
+                    {{ f.duration }}{% for e in f.duration.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small">Instructions</label>
+                    {{ f.instructions }}{% for e in f.instructions.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                  </div>
+                  <div class="col-md-2 d-none">
+                    {% if f.DELETE %}{{ f.DELETE }}{% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <template id="empty-medicine-form">
+            <div class="medicine-row border rounded p-3 mb-3 bg-light-subtle">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="fw-semibold small">Medicine</div>
+                <button type="button" class="btn btn-sm btn-outline-danger remove-medicine-row"><i class="bi bi-trash"></i></button>
+              </div>
+              {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <label class="form-label small">Medicine name *</label>
+                  {{ formset.empty_form.medicine_name }}
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small">Dosage *</label>
+                  {{ formset.empty_form.dosage }}
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small">Timing *</label>
+                  {{ formset.empty_form.timing }}
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small">Duration *</label>
+                  {{ formset.empty_form.duration }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">Instructions</label>
+                  {{ formset.empty_form.instructions }}
+                </div>
+                <div class="col-md-2 d-none">{% if formset.empty_form.DELETE %}{{ formset.empty_form.DELETE }}{% endif %}</div>
+              </div>
+            </div>
+          </template>
+
+          <div class="small text-muted mt-2">Tip: dosage like <code>1+0+1</code>, timing like <code>after meal</code>.</div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Save Prescription</button>
+        <a href="{% url 'patient_detail' patient.patient_id %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const addBtn = document.getElementById('add-medicine-row');
+  const container = document.getElementById('medicine-formset');
+  const totalInput = document.getElementById('id_items-TOTAL_FORMS');
+  const template = document.getElementById('empty-medicine-form');
+
+  function wireRemove(btn) {
+    btn.addEventListener('click', function() {
+      const row = btn.closest('.medicine-row');
+      const del = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
+      const idInput = row.querySelector('input[name$="-id"]');
+      if (del && idInput && idInput.value) {
+        del.checked = true;
+        row.style.display = 'none';
+      } else {
+        row.remove();
+        renumber();
+      }
+    });
+  }
+
+  function renumber() {
+    const rows = container.querySelectorAll('.medicine-row');
+    let visibleIndex = 0;
+    rows.forEach((row) => {
+      if (row.style.display === 'none') return;
+      visibleIndex++;
+      const label = row.querySelector('.fw-semibold.small');
+      if (label) label.textContent = 'Medicine ' + visibleIndex;
+    });
+  }
+
+  container.querySelectorAll('.remove-medicine-row').forEach(wireRemove);
+
+  addBtn.addEventListener('click', function() {
+    const index = parseInt(totalInput.value, 10);
+    const html = template.innerHTML.replace(/__prefix__/g, index);
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = html.trim();
+    const row = wrapper.firstElementChild;
+    container.appendChild(row);
+    totalInput.value = index + 1;
+    wireRemove(row.querySelector('.remove-medicine-row'));
+    renumber();
+  });
+})();
+</script>
+{% endblock %}

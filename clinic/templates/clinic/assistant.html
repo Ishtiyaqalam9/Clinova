@@ -1,0 +1,129 @@
+{% extends 'clinic/base.html' %}
+{% block title %}Patient Assistant - Clinova{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-white">
+        <h1 class="h5 mb-0"><i class="bi bi-robot me-2 text-primary"></i>Patient Safety Assistant</h1>
+      </div>
+      <div class="card-body">
+        <p class="small text-muted">For verified chronic patients. Provides preliminary educational guidance only (not diagnosis). বাংলা/English supported.</p>
+        <div class="alert alert-warning small">
+          <strong>Safety rules:</strong> No diagnosis, no new medicine, no dosage changes, no stopping medication. Emergency symptoms? Seek immediate local emergency care.
+        </div>
+
+        {% if verified and patient %}
+          <div class="alert alert-success small">
+            <div class="fw-semibold"><i class="bi bi-patch-check-fill me-1"></i>Verified</div>
+            <div>{{ patient.name }} ({{ patient.patient_id }})</div>
+          </div>
+          <form method="post" action="{% url 'assistant_reset' %}">
+            {% csrf_token %}
+            <button class="btn btn-outline-secondary btn-sm" type="submit">End session / Reset</button>
+          </form>
+        {% else %}
+          <form method="post" action="{% url 'assistant_verify' %}" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Patient ID</label>
+              {{ form.patient_id }}
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Last 4 digits of phone</label>
+              {{ form.phone_last4 }}
+            </div>
+            <button class="btn btn-primary w-100" type="submit">Verify & Start</button>
+          </form>
+          <div class="small text-muted mt-2">Demo: PT-1001 / 4567</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body small text-muted">
+        <div class="fw-semibold text-dark mb-1">Emergency red flags</div>
+        <ul class="mb-0 ps-3">
+          <li>Severe chest pain / breathing difficulty</li>
+          <li>Unconsciousness, stroke signs</li>
+          <li>Severe bleeding</li>
+          <li>Suicidal thoughts</li>
+        </ul>
+        <div class="mt-2">If any of these happen, go to the nearest hospital/emergency service immediately.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <div class="fw-semibold">Chat</div>
+        <span class="badge text-bg-light border">Mode: {{ ai_provider|title }}</span>
+      </div>
+      <div class="card-body">
+        <div class="chat-window mb-3" id="chat-window">
+          {% if chat_messages %}
+            {% for m in chat_messages %}
+              <div class="chat-bubble {% if m.role == 'user' %}chat-user{% else %}chat-assistant{% endif %}">
+                <div class="chat-role">{{ m.role|title }}</div>
+                <div class="chat-content">{{ m.content|linebreaksbr }}</div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="text-muted text-center py-5">
+              <i class="bi bi-chat-dots fs-2 d-block mb-2"></i>
+              Verify your identity to start a safe, record-aware conversation.
+            </div>
+          {% endif %}
+        </div>
+
+        {% if pending_booking %}
+          <div class="alert alert-info">
+            <div class="fw-semibold mb-1"><i class="bi bi-calendar-plus me-1"></i>Appointment confirmation required</div>
+            <div class="small mb-2">The assistant interpreted a booking request. It will <strong>not</strong> be saved until you confirm.</div>
+            <ul class="small mb-2">
+              <li>Patient: {{ pending_booking.patient_id }} ({{ pending_booking.patient_name }})</li>
+              <li>Requested date: {{ pending_booking.appointment_date }}</li>
+              <li>Issue: {{ pending_booking.issue_note }}</li>
+            </ul>
+            <div class="d-flex gap-2">
+              <form method="post" action="{% url 'assistant_confirm_booking' %}">
+                {% csrf_token %}
+                <button class="btn btn-success btn-sm" type="submit"><i class="bi bi-check2-circle me-1"></i>Confirm booking</button>
+              </form>
+              <form method="post" action="{% url 'assistant_chat' %}">
+                {% csrf_token %}
+                <input type="hidden" name="message" value="cancel booking request">
+                <button class="btn btn-outline-secondary btn-sm" type="submit" disabled title="Use reset or send a new message to continue">Booking pending</button>
+              </form>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if verified %}
+        <form method="post" action="{% url 'assistant_chat' %}">
+          {% csrf_token %}
+          <label class="form-label">Your message</label>
+          <textarea name="message" class="form-control" rows="3" placeholder="Describe your concern... / আপনার সমস্যা লিখুন..." required></textarea>
+          <div class="d-flex justify-content-between align-items-center mt-2 gap-2">
+            <div class="small text-muted">Assistant uses only minimum necessary record context. No diagnosis or prescription changes.</div>
+            <button class="btn btn-primary" type="submit" data-loading-text="Sending...">Send</button>
+          </div>
+        </form>
+        <div class="mt-3 small text-muted">
+          <strong>Try:</strong> "My blood pressure feels high today, what should I do?" or "I am {{ patient.patient_id }}. I want an appointment next Friday."
+        </div>
+        {% else %}
+          <div class="alert alert-light border mb-0">Verify patient identity to enable chat.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  const cw = document.getElementById('chat-window');
+  if (cw) { cw.scrollTop = cw.scrollHeight; }
+</script>
+{% endblock %}

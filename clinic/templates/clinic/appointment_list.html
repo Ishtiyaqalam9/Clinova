@@ -1,0 +1,74 @@
+{% extends 'clinic/base.html' %}
+{% block title %}Appointments - Clinova{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Appointments</h1>
+    <p class="text-muted mb-0">Manage daily appointment serials and statuses.</p>
+  </div>
+  <a href="{% url 'appointment_book' %}" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>Book Appointment</a>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-sm-4 col-md-3">
+        <label class="form-label">Date</label>
+        <input type="date" name="date" class="form-control" value="{{ selected_date|date:'Y-m-d' }}">
+      </div>
+      <div class="col-sm-4 col-md-3 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">View</button>
+        <a class="btn btn-outline-secondary" href="{% url 'appointment_list' %}">Today</a>
+      </div>
+      <div class="col-sm-4 col-md-6 text-sm-end small text-muted">
+        Showing appointments for <strong>{{ selected_date }}</strong>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    {% if appointments %}
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Serial</th><th>Patient</th><th>Issue</th><th>Source</th><th>Status</th><th>Update</th></tr></thead>
+          <tbody>
+            {% for a in appointments %}
+            <tr>
+              <td><span class="badge text-bg-primary fs-6">#{{ a.serial_number }}</span></td>
+              <td>
+                <a class="text-decoration-none fw-semibold" href="{% url 'patient_detail' a.patient.patient_id %}">{{ a.patient.name }}</a>
+                <div class="small text-muted">{{ a.patient.patient_id }} &middot; {{ a.patient.phone }}</div>
+              </td>
+              <td class="small">{{ a.issue_note|default:'-' }}</td>
+              <td class="small">{{ a.get_booking_source_display }}</td>
+              <td><span class="badge status-badge status-{{ a.status }}">{{ a.get_status_display }}</span></td>
+              <td>
+                <form method="post" action="{% url 'appointment_update_status' a.pk %}" class="d-flex gap-1">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <select name="status" class="form-select form-select-sm" style="max-width:140px;">
+                    <option value="pending" {% if a.status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="confirmed" {% if a.status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                    <option value="completed" {% if a.status == 'completed' %}selected{% endif %}>Completed</option>
+                    <option value="cancelled" {% if a.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                  </select>
+                  <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="text-center text-muted py-5">
+        <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>
+        No appointments for {{ selected_date }}.
+        <div class="mt-2"><a href="{% url 'appointment_book' %}" class="btn btn-sm btn-primary">Book appointment</a></div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

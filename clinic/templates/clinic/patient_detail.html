@@ -1,0 +1,230 @@
+{% extends 'clinic/base.html' %}
+{% block title %}{{ patient.patient_id }} - {{ patient.name }} - Clinova{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item active">{{ patient.patient_id }}</li>
+      </ol>
+    </nav>
+    <h1 class="h3 mb-1">{{ patient.name }} <span class="text-muted fs-5">({{ patient.patient_id }})</span></h1>
+    <div class="text-muted">Electronic Health Record &middot; Demo data only</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'report_upload' patient.patient_id %}"><i class="bi bi-upload me-1"></i>Upload Report</a>
+    {% if can_prescribe %}
+    <a class="btn btn-outline-primary" href="{% url 'prescription_create' patient.patient_id %}"><i class="bi bi-prescription2 me-1"></i>New Prescription</a>
+    {% endif %}
+    <a class="btn btn-outline-primary" href="{% url 'appointment_book' %}?patient={{ patient.patient_id }}"><i class="bi bi-calendar-plus me-1"></i>Book Appointment</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <div class="d-flex gap-3 align-items-center mb-3">
+          {% if patient.photo %}
+            <img src="{{ patient.photo.url }}" alt="Patient photo" class="rounded-circle patient-photo">
+          {% else %}
+            <div class="patient-photo-placeholder rounded-circle d-flex align-items-center justify-content-center">
+              <i class="bi bi-person fs-2 text-primary"></i>
+            </div>
+          {% endif %}
+          <div>
+            <div class="fw-semibold fs-5">{{ patient.name }}</div>
+            <div class="text-muted small">{{ patient.get_gender_display }}{% if patient.age %} &middot; {{ patient.age }} yrs{% endif %}</div>
+            <div class="small text-muted">{{ patient.district }}</div>
+          </div>
+        </div>
+        <dl class="row mb-0 small">
+          <dt class="col-5 text-muted">Patient ID</dt><dd class="col-7 fw-semibold">{{ patient.patient_id }}</dd>
+          <dt class="col-5 text-muted">Phone</dt><dd class="col-7">{{ patient.phone }}</dd>
+          <dt class="col-5 text-muted">Blood group</dt><dd class="col-7">{{ patient.blood_group|default:'-' }}</dd>
+          <dt class="col-5 text-muted">DOB</dt><dd class="col-7">{{ patient.date_of_birth|default:'-' }}</dd>
+          <dt class="col-5 text-muted">Emergency</dt><dd class="col-7">{{ patient.emergency_contact|default:'-' }}</dd>
+          <dt class="col-5 text-muted">Address</dt><dd class="col-7">{{ patient.address|default:'-' }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white"><h2 class="h6 mb-0"><i class="bi bi-exclamation-triangle me-2 text-warning"></i>Clinical Alerts</h2></div>
+      <div class="card-body">
+        <div class="mb-3">
+          <div class="small text-muted mb-1">Chronic conditions</div>
+          <div>{{ patient.chronic_conditions|linebreaksbr }}</div>
+        </div>
+        <div>
+          <div class="small text-muted mb-1">Allergies</div>
+          {% if patient.allergies %}
+            <div class="text-danger fw-semibold">{{ patient.allergies|linebreaksbr }}</div>
+          {% else %}
+            <div class="text-muted">No allergies reported.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0"><i class="bi bi-stars me-2 text-primary"></i>AI Patient Briefing</h2>
+        <span class="badge text-bg-light border">Mode: {{ ai_provider|title }}</span>
+      </div>
+      <div class="card-body">
+        <p class="small text-muted">Generates a 30-second clinical summary from recent records. Decision support only.</p>
+        {% if can_prescribe %}
+        <form method="post" action="{% url 'patient_briefing' patient.patient_id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm" data-loading-text="Generating briefing...">
+            <i class="bi bi-magic me-1"></i>Generate AI Briefing
+          </button>
+        </form>
+        {% else %}
+          <div class="alert alert-light border small mb-0">Only doctors can generate AI briefings.</div>
+        {% endif %}
+
+        {% if ai_briefing %}
+          <hr>
+          <div class="small text-muted mb-1">Generated ({{ ai_briefing.provider|title }}) at {{ ai_briefing.generated_at }}</div>
+          <div class="ai-output">{{ ai_briefing.content|linebreaksbr }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0"><i class="bi bi-file-earmark-medical me-2 text-primary"></i>Medical Reports</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'report_upload' patient.patient_id %}">Upload</a>
+      </div>
+      <div class="card-body">
+        {% if reports %}
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead><tr><th>Report</th><th>Type</th><th>Uploaded</th><th>AI Summary</th><th>Actions</th></tr></thead>
+              <tbody>
+              {% for r in reports %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ r.title }}</div>
+                    <div class="small text-muted">{{ r.filename }}</div>
+                  </td>
+                  <td class="small">{{ r.get_report_type_display }}</td>
+                  <td class="small">{{ r.uploaded_at|date:"Y-m-d H:i" }}</td>
+                  <td class="small" style="min-width:220px;">
+                    {% if r.ai_summary %}
+                      <div class="ai-summary-snippet">{{ r.ai_summary|truncatechars:180 }}</div>
+                      <details class="mt-1"><summary class="small text-primary">View full summary</summary>
+                        <div class="small mt-1 ai-output">{{ r.ai_summary|linebreaksbr }}</div>
+                        <div class="small text-muted mt-1">Provider: {{ r.ai_provider|default:'-' }}{% if r.ai_analyzed_at %} &middot; {{ r.ai_analyzed_at|date:"Y-m-d H:i" }}{% endif %}</div>
+                      </details>
+                    {% else %}
+                      <span class="text-muted">Not analyzed</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="d-flex flex-column gap-1">
+                      <a class="btn btn-sm btn-outline-secondary" href="{% url 'report_download' r.pk %}" target="_blank"><i class="bi bi-eye me-1"></i>View</a>
+                      <form method="post" action="{% url 'report_analyze' r.pk %}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-primary" type="submit" data-loading-text="Analyzing..." title="Sends this report to the selected AI provider">
+                          <i class="bi bi-stars me-1"></i>Analyze with AI
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="small text-muted"><i class="bi bi-shield-check me-1"></i>AI analysis runs only when you click "Analyze with AI". Cloud mode uses Gemini; Privacy mode uses local Ollama (text-only fallback for image/PDF).</div>
+        {% else %}
+          <div class="text-muted text-center py-4">
+            <i class="bi bi-file-earmark-x fs-3 d-block mb-2"></i>No reports uploaded yet.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0"><i class="bi bi-prescription2 me-2 text-primary"></i>Prescription Timeline</h2>
+        {% if can_prescribe %}
+        <div class="d-flex gap-2">
+          {% if prescriptions %}
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'prescription_clone' patient.patient_id prescriptions.0.pk %}"><i class="bi bi-copy me-1"></i>Clone Latest</a>
+          {% endif %}
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'prescription_create' patient.patient_id %}">New Prescription</a>
+        </div>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% if prescriptions %}
+          {% for rx in prescriptions %}
+            <div class="prescription-timeline-item {% if not forloop.last %}mb-3 pb-3 border-bottom{% endif %}">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="fw-semibold">Prescription #{{ rx.pk }} <span class="text-muted fw-normal">&middot; {{ rx.created_at|date:"Y-m-d H:i" }}</span></div>
+                  <div class="small text-muted">Doctor: {{ rx.doctor.get_full_name|default:rx.doctor.username }}{% if rx.source_prescription %} &middot; Cloned from #{{ rx.source_prescription.pk }}{% endif %}</div>
+                </div>
+                <div class="d-flex gap-1">
+                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'prescription_detail' rx.pk %}">View/Print</a>
+                  {% if can_prescribe %}
+                  <a class="btn btn-sm btn-outline-primary" href="{% url 'prescription_clone' patient.patient_id rx.pk %}">Clone</a>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="small mt-2"><strong>Diagnosis:</strong> {{ rx.diagnosis_or_assessment|truncatechars:140 }}</div>
+              <div class="small mt-1"><strong>Medicines:</strong>
+                {% for item in rx.items.all %}
+                  <span class="badge text-bg-light border me-1">{{ item.medicine_name }} ({{ item.dosage }})</span>
+                {% empty %}
+                  <span class="text-muted">No items</span>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-muted text-center py-4">
+            <i class="bi bi-prescription fs-3 d-block mb-2"></i>No prescriptions yet.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0"><i class="bi bi-calendar-check me-2 text-primary"></i>Appointment History</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'appointment_book' %}?patient={{ patient.patient_id }}">Book</a>
+      </div>
+      <div class="card-body">
+        {% if appointments %}
+          <div class="table-responsive">
+            <table class="table table-sm align-middle">
+              <thead><tr><th>Date</th><th>Serial</th><th>Status</th><th>Source</th><th>Issue</th></tr></thead>
+              <tbody>
+                {% for a in appointments %}
+                <tr>
+                  <td>{{ a.appointment_date }}</td>
+                  <td>#{{ a.serial_number }}</td>
+                  <td><span class="badge status-badge status-{{ a.status }}">{{ a.get_status_display }}</span></td>
+                  <td class="small">{{ a.get_booking_source_display }}</td>
+                  <td class="small">{{ a.issue_note|default:'-'|truncatechars:60 }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-muted text-center py-3">No appointments yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
