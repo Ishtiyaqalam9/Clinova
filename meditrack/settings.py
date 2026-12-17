@@ -106,9 +106,14 @@ STORAGES = {
         'BACKEND': 'django.core.files.storage.FileSystemStorage',
     },
     'staticfiles': {
-        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
     },
 }
+
+# Serve app static files directly via WhiteNoise on Vercel (no collectstatic build step required).
+WHITENOISE_USE_FINDERS = IS_VERCEL or DEBUG
+WHITENOISE_AUTOREFRESH = DEBUG
+WHITENOISE_MANIFEST_STRICT = False
 
 # Vercel serverless filesystem is read-only except /tmp.
 # For demo deploy, use /tmp when running on Vercel (ephemeral; resets on cold starts).
